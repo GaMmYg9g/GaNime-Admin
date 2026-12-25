@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 
 const BUCKET = "anime-images";
 const PAGE_SIZE = 24;
+const PUBLICATION_TYPES = ["noticia", "informacion", "evento"];
 
 let currentUser = null;
 let animes = [];
@@ -24,14 +25,24 @@ let downloadEntries = [];
 let editingAnime = false;
 let previewObjectURL = null;
 
+let publications = [];
+let currentPublicationType = "noticia";
+let currentPublicationImageUrl = "";
+let selectedPublicationImageFile = null;
+let removeCurrentPublicationImage = false;
+let publicationPreviewObjectURL = null;
+let publicationReturnView = "noticias";
+let editingPublication = false;
+
 const form = $("anime-form");
+const publicationForm = $("publication-form");
 
 // =====================================================
 // UTILIDADES
 // =====================================================
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -50,13 +61,10 @@ function showToast(message, type = "success") {
 
   container.appendChild(toast);
 
-  setTimeout(() => {
-    toast.classList.add("toast-visible");
-  }, 20);
+  setTimeout(() => toast.classList.add("toast-visible"), 20);
 
   setTimeout(() => {
     toast.classList.remove("toast-visible");
-
     setTimeout(() => toast.remove(), 300);
   }, 3500);
 }
@@ -82,18 +90,13 @@ function setSaving(saving) {
   if (!button) return;
 
   button.disabled = saving;
-
   button.textContent = saving
     ? "Guardando..."
-    : editingAnime
-      ? "Guardar cambios"
-      : "Guardar anime";
+    : editingAnime ? "Guardar cambios" : "Guardar anime";
 }
 
 function normalizeNumber(value) {
-  if (value === "" || value === null || value === undefined) {
-    return null;
-  }
+  if (value === "" || value === null || value === undefined) return null;
 
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -119,25 +122,48 @@ function splitCategories(value) {
 }
 
 function generateSlug(title) {
-  const slug = String(title ?? "")
+  return String(title ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  return slug || "anime";
+    .replace(/^-|-$/g, "") || "publicacion";
 }
 
 async function createUniqueSlug(title, excludeId = null) {
   const base = generateSlug(title);
+  let candidate = base;
+  let counter = 2;
 
+  while (true) {
+    const { data, error } = await db
+      .from("animes")
+      .select("id")
+      .eq("slug", candidate)
+      .limit(1);
+
+    if (error) throw error;
+
+    const conflict = (data || []).some(item => item.id !== excludeId);
+
+    if (!conflict) return candidate;
+
+    candidate = `${base}-${counter++}`;
+
+    if (counter > 1000) {
+      throw new Error("No se pudo generar un identificador único.");
+    }
+  }
+}
+
+async function createUniquePublicationSlug(title, excludeId = null, requestedSlug = "") {
+  const base = generateSlug(requestedSlug || title);
   let candidate = base;
   let counter = 2;
 
   while (true) {
     let query = db
-      .from("animes")
+      .from("publicaciones")
       .select("id")
       .eq("slug", candidate)
       .limit(1);
@@ -150,11 +176,10 @@ async function createUniqueSlug(title, excludeId = null) {
 
     if (!conflict) return candidate;
 
-    candidate = `${base}-${counter}`;
-    counter++;
+    candidate = `${base}-${counter++}`;
 
     if (counter > 1000) {
-      throw new Error("No se pudo generar un identificador único.");
+      throw new Error("No se pudo generar una dirección única.");
     }
   }
 }
@@ -162,10 +187,28 @@ async function createUniqueSlug(title, excludeId = null) {
 function formatDate(value) {
   if (!value) return "Sin fecha";
 
-  return new Date(value).toLocaleDateString("es", {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Sin fecha";
+
+  return date.toLocaleDateString("es", {
     day: "2-digit",
     month: "short",
     year: "numeric"
+  });
+}
+
+function formatDateTime(value) {
+  if (!value) return "Sin fecha";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Sin fecha";
+
+  return date.toLocaleString("es", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
   });
 }
 
@@ -180,6 +223,23 @@ function isValidHttpUrl(value) {
   }
 }
 
+function toLocalDateTimeInput(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+function fromDateTimeInput(value) {
+  if (!value) return null;
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 // =====================================================
 // NAVEGACIÓN
 // =====================================================
@@ -189,12 +249,15 @@ const viewTitles = {
   animes: "Todos los animes",
   crear: "Agregar anime",
   sagas: "Sagas",
-  ajustes: "Ajustes"
+  ajustes: "Ajustes",
+  noticias: "Noticias",
+  informaciones: "Informaciones",
+  eventos: "Eventos",
+  "publicacion-form": "Crear publicación"
 };
 
 function showView(viewName) {
   const target = $(`view-${viewName}`);
-
   if (!target) return;
 
   document.querySelectorAll(".panel-view").forEach(section => {
@@ -204,22 +267,20 @@ function showView(viewName) {
   target.classList.add("active");
 
   document.querySelectorAll("[data-view]").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.view === viewName
-    );
+    button.classList.toggle("active", button.dataset.view === viewName);
   });
 
-  $("page-title").textContent = viewTitles[viewName] || "GaNime Admin";
+  if ($("page-title")) {
+    $("page-title").textContent = viewTitles[viewName] || "GaNime Admin";
+  }
 
   closeMobileMenu();
 
-  if (viewName === "animes") {
-    renderAnimeList();
-  }
+  if (viewName === "animes") renderAnimeList();
+  if (viewName === "sagas") renderSagas();
 
-  if (viewName === "sagas") {
-    renderSagas();
+  if (PUBLICATION_TYPES.includes(viewName)) {
+    renderPublications(viewName);
   }
 }
 
@@ -229,9 +290,7 @@ function closeMobileMenu() {
 }
 
 document.querySelectorAll("[data-view]").forEach(button => {
-  button.addEventListener("click", () => {
-    showView(button.dataset.view);
-  });
+  button.addEventListener("click", () => showView(button.dataset.view));
 });
 
 document.querySelectorAll("[data-action]").forEach(button => {
@@ -243,13 +302,11 @@ document.querySelectorAll("[data-action]").forEach(button => {
       showView("crear");
     }
 
-    if (action === "animes") {
-      showView("animes");
-    }
-
-    if (action === "sagas") {
-      showView("sagas");
-    }
+    if (action === "animes") showView("animes");
+    if (action === "sagas") showView("sagas");
+    if (action === "noticias") showView("noticias");
+    if (action === "informaciones") showView("informaciones");
+    if (action === "eventos") showView("eventos");
   });
 });
 
@@ -291,10 +348,14 @@ async function verifyAdminSession() {
 
   const email = currentUser.email || "Administrador";
 
-  $("admin-name").textContent =
-    currentUser.user_metadata?.nombre || email.split("@")[0];
+  if ($("admin-name")) {
+    $("admin-name").textContent =
+      currentUser.user_metadata?.nombre || email.split("@")[0];
+  }
 
-  $("settings-email").textContent = email;
+  if ($("settings-email")) {
+    $("settings-email").textContent = email;
+  }
 
   return true;
 }
@@ -302,7 +363,6 @@ async function verifyAdminSession() {
 async function logout() {
   try {
     const { error } = await db.auth.signOut();
-
     if (error) throw error;
 
     window.location.replace("./index.html");
@@ -370,23 +430,19 @@ function updateDashboard() {
   const total = animes.length;
   const active = animes.filter(item => item.activo).length;
   const featured = animes.filter(item => item.destacado).length;
-  const inactive = total - active;
 
-  $("stat-total").textContent = total;
-  $("stat-active").textContent = active;
-  $("stat-featured").textContent = featured;
-  $("stat-inactive").textContent = inactive;
+  if ($("stat-total")) $("stat-total").textContent = total;
+  if ($("stat-active")) $("stat-active").textContent = active;
+  if ($("stat-featured")) $("stat-featured").textContent = featured;
+  if ($("stat-inactive")) $("stat-inactive").textContent = total - active;
 }
 
 // =====================================================
-// LISTADO Y FILTROS
+// LISTADO Y FILTROS DE ANIMES
 // =====================================================
 
 function applyAnimeFilters() {
-  const search = ($("anime-search")?.value || "")
-    .trim()
-    .toLowerCase();
-
+  const search = ($("anime-search")?.value || "").trim().toLowerCase();
   const status = $("anime-status-filter")?.value || "all";
   const sort = $("anime-sort")?.value || "recent";
 
@@ -398,10 +454,7 @@ function applyAnimeFilters() {
       anime.estudio
     ].join(" ").toLowerCase();
 
-    if (search && !searchable.includes(search)) {
-      return false;
-    }
-
+    if (search && !searchable.includes(search)) return false;
     if (status === "active" && !anime.activo) return false;
     if (status === "inactive" && anime.activo) return false;
     if (status === "featured" && !anime.destacado) return false;
@@ -410,15 +463,11 @@ function applyAnimeFilters() {
   });
 
   if (sort === "recent") {
-    filteredAnimes.sort((a, b) =>
-      new Date(b.created_at) - new Date(a.created_at)
-    );
+    filteredAnimes.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   }
 
   if (sort === "oldest") {
-    filteredAnimes.sort((a, b) =>
-      new Date(a.created_at) - new Date(b.created_at)
-    );
+    filteredAnimes.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   }
 
   if (sort === "alphabetical") {
@@ -440,7 +489,6 @@ function applyAnimeFilters() {
 $("anime-search")?.addEventListener("input", applyAnimeFilters);
 $("anime-status-filter")?.addEventListener("change", applyAnimeFilters);
 $("anime-sort")?.addEventListener("change", applyAnimeFilters);
-
 $("refresh-animes")?.addEventListener("click", loadAnimes);
 
 function renderAnimeList() {
@@ -458,7 +506,10 @@ function renderAnimeList() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageItems = filteredAnimes.slice(start, start + PAGE_SIZE);
 
-  count.textContent = `${total} anime${total === 1 ? "" : "s"} encontrado${total === 1 ? "" : "s"}`;
+  if (count) {
+    count.textContent =
+      `${total} anime${total === 1 ? "" : "s"} encontrado${total === 1 ? "" : "s"}`;
+  }
 
   if (!total) {
     container.innerHTML = `
@@ -468,15 +519,14 @@ function renderAnimeList() {
       </div>
     `;
 
-    pagination.innerHTML = "";
+    if (pagination) pagination.innerHTML = "";
     return;
   }
 
   container.innerHTML = pageItems.map(anime => {
     const title = escapeHTML(anime.titulo);
-    const cover = anime.portada_url;
-    const image = cover
-      ? `<img src="${escapeHTML(cover)}" alt="${title}" loading="lazy">`
+    const image = anime.portada_url
+      ? `<img src="${escapeHTML(anime.portada_url)}" alt="${title}" loading="lazy">`
       : `<div class="anime-no-cover">▣</div>`;
 
     const status = anime.activo
@@ -487,15 +537,11 @@ function renderAnimeList() {
       ? `<span class="anime-featured">★ Destacado</span>`
       : "";
 
-    const details = [
-      anime.year,
-      anime.tipo,
-      anime.estado
-    ].filter(Boolean).map(escapeHTML).join(" · ");
+    const details = [anime.year, anime.tipo, anime.estado]
+      .filter(Boolean).map(escapeHTML).join(" · ");
 
     return `
       <article class="anime-admin-card" data-id="${escapeHTML(anime.id)}">
-
         <div class="anime-admin-cover">
           ${image}
           ${anime.destacado ? `<span class="cover-star">★</span>` : ""}
@@ -510,9 +556,7 @@ function renderAnimeList() {
             ${featured}
           </div>
 
-          <div class="anime-card-date">
-            ${formatDate(anime.created_at)}
-          </div>
+          <div class="anime-card-date">${formatDate(anime.created_at)}</div>
 
           <div class="anime-card-actions">
             <button type="button" class="secondary-button"
@@ -522,22 +566,23 @@ function renderAnimeList() {
               data-delete="${escapeHTML(anime.id)}">Eliminar</button>
           </div>
         </div>
-
       </article>
     `;
   }).join("");
 
-  pagination.innerHTML = `
-    <button type="button" class="secondary-button"
-      data-page="${currentPage - 1}"
-      ${currentPage <= 1 ? "disabled" : ""}>← Anterior</button>
+  if (pagination) {
+    pagination.innerHTML = `
+      <button type="button" class="secondary-button"
+        data-page="${currentPage - 1}"
+        ${currentPage <= 1 ? "disabled" : ""}>← Anterior</button>
 
-    <span>Página ${currentPage} de ${pages}</span>
+      <span>Página ${currentPage} de ${pages}</span>
 
-    <button type="button" class="secondary-button"
-      data-page="${currentPage + 1}"
-      ${currentPage >= pages ? "disabled" : ""}>Siguiente →</button>
-  `;
+      <button type="button" class="secondary-button"
+        data-page="${currentPage + 1}"
+        ${currentPage >= pages ? "disabled" : ""}>Siguiente →</button>
+    `;
+  }
 }
 
 $("anime-list")?.addEventListener("click", event => {
@@ -549,9 +594,7 @@ $("anime-list")?.addEventListener("click", event => {
     if (anime) editAnime(anime);
   }
 
-  if (deleteButton) {
-    deleteAnime(deleteButton.dataset.delete);
-  }
+  if (deleteButton) deleteAnime(deleteButton.dataset.delete);
 });
 
 $("anime-pagination")?.addEventListener("click", event => {
@@ -573,9 +616,7 @@ function renderRecentAnimes() {
   if (!container) return;
 
   const recent = [...animes]
-    .sort((a, b) =>
-      new Date(b.created_at) - new Date(a.created_at)
-    )
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
     .slice(0, 5);
 
   if (!recent.length) {
@@ -616,7 +657,7 @@ $("recent-animes")?.addEventListener("click", event => {
 });
 
 // =====================================================
-// VISTA PREVIA DE PORTADA
+// VISTA PREVIA DE PORTADA DE ANIME
 // =====================================================
 
 function showCoverPreview(url) {
@@ -644,9 +685,17 @@ function releasePreviewURL() {
   }
 }
 
+function CONFIG_FILE_TYPE_ALLOWED(file) {
+  return [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/avif"
+  ].includes(file.type);
+}
+
 $("anime-cover")?.addEventListener("change", event => {
   const file = event.target.files?.[0];
-
   if (!file) return;
 
   if (!CONFIG_FILE_TYPE_ALLOWED(file)) {
@@ -670,15 +719,6 @@ $("anime-cover")?.addEventListener("change", event => {
   showCoverPreview(previewObjectURL);
 });
 
-function CONFIG_FILE_TYPE_ALLOWED(file) {
-  return [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/avif"
-  ].includes(file.type);
-}
-
 $("remove-cover-button")?.addEventListener("click", () => {
   selectedCoverFile = null;
   removeCurrentCover = true;
@@ -688,7 +728,7 @@ $("remove-cover-button")?.addEventListener("click", () => {
   releasePreviewURL();
   showCoverPreview("");
 
-  showToast("La portada se eliminará al guardar.", "success");
+  showToast("La portada se eliminará al guardar.");
 });
 
 async function uploadCover(file) {
@@ -705,10 +745,7 @@ async function uploadCover(file) {
 
   if (error) throw error;
 
-  const { data } = db.storage
-    .from(BUCKET)
-    .getPublicUrl(path);
-
+  const { data } = db.storage.from(BUCKET).getPublicUrl(path);
   return data.publicUrl;
 }
 
@@ -731,7 +768,6 @@ function renderSeasons() {
 
   container.innerHTML = seasonEntries.map((season, index) => `
     <div class="dynamic-item season-item" data-index="${index}">
-
       <div class="dynamic-item-heading">
         <strong>Temporada ${index + 1}</strong>
         <button type="button" class="text-button danger-text"
@@ -739,7 +775,6 @@ function renderSeasons() {
       </div>
 
       <div class="form-grid">
-
         <div class="form-group">
           <label>Nombre</label>
           <input type="text" data-season-field="name"
@@ -758,13 +793,11 @@ function renderSeasons() {
 
         <div class="form-group full-width">
           <label>Enlace de temporada (opcional)</label>
-          <input type="url"
-            data-season-field="link"
+          <input type="url" data-season-field="link"
             data-index="${index}"
             value="${escapeHTML(season.link || "")}"
             placeholder="https://...">
         </div>
-
       </div>
     </div>
   `).join("");
@@ -818,7 +851,6 @@ function renderDownloads() {
 
   container.innerHTML = downloadEntries.map((download, index) => `
     <div class="dynamic-item download-item" data-index="${index}">
-
       <div class="dynamic-item-heading">
         <strong>Enlace ${index + 1}</strong>
         <button type="button" class="text-button danger-text"
@@ -826,11 +858,9 @@ function renderDownloads() {
       </div>
 
       <div class="form-grid">
-
         <div class="form-group">
           <label>Nombre o descripción</label>
-          <input type="text"
-            data-download-field="title"
+          <input type="text" data-download-field="title"
             data-index="${index}"
             value="${escapeHTML(download.title || "")}"
             placeholder="Descarga completa">
@@ -838,8 +868,7 @@ function renderDownloads() {
 
         <div class="form-group">
           <label>Calidad</label>
-          <input type="text"
-            data-download-field="quality"
+          <input type="text" data-download-field="quality"
             data-index="${index}"
             value="${escapeHTML(download.quality || "")}"
             placeholder="1080p">
@@ -847,8 +876,7 @@ function renderDownloads() {
 
         <div class="form-group">
           <label>Tamaño</label>
-          <input type="text"
-            data-download-field="size"
+          <input type="text" data-download-field="size"
             data-index="${index}"
             value="${escapeHTML(download.size || "")}"
             placeholder="2 GB">
@@ -856,13 +884,11 @@ function renderDownloads() {
 
         <div class="form-group">
           <label>Enlace</label>
-          <input type="url"
-            data-download-field="url"
+          <input type="url" data-download-field="url"
             data-index="${index}"
             value="${escapeHTML(download.url || "")}"
             placeholder="https://...">
         </div>
-
       </div>
     </div>
   `).join("");
@@ -918,15 +944,13 @@ $("anime-card-bg")?.addEventListener("input", () => {
 });
 
 // =====================================================
-// RECOGER DATOS DEL FORMULARIO
+// RECOGER DATOS DEL FORMULARIO DE ANIME
 // =====================================================
 
 function collectAnimeData() {
   const title = $("anime-title").value.trim();
 
-  if (!title) {
-    throw new Error("El título principal es obligatorio.");
-  }
+  if (!title) throw new Error("El título principal es obligatorio.");
 
   const rating = normalizeNumber($("anime-rating").value);
 
@@ -966,7 +990,6 @@ function collectAnimeData() {
   }
 
   let extraData = {};
-
   const extraText = $("anime-extra").value.trim();
 
   if (extraText) {
@@ -976,11 +999,7 @@ function collectAnimeData() {
       throw new Error("Los datos adicionales no contienen JSON válido.");
     }
 
-    if (
-      !extraData ||
-      typeof extraData !== "object" ||
-      Array.isArray(extraData)
-    ) {
+    if (!extraData || typeof extraData !== "object" || Array.isArray(extraData)) {
       throw new Error("Los datos adicionales deben ser un objeto JSON.");
     }
   }
@@ -1051,23 +1070,18 @@ async function saveAnime(event) {
       animeData.portada_url = currentCoverUrl || null;
     }
 
-    animeData.slug = await createUniqueSlug(
-      animeData.titulo,
-      animeId || null
-    );
+    animeData.slug = await createUniqueSlug(animeData.titulo, animeId || null);
 
     let result;
 
     if (animeId) {
-      result = await db
-        .from("animes")
+      result = await db.from("animes")
         .update(animeData)
         .eq("id", animeId)
         .select()
         .single();
     } else {
-      result = await db
-        .from("animes")
+      result = await db.from("animes")
         .insert(animeData)
         .select()
         .single();
@@ -1075,18 +1089,9 @@ async function saveAnime(event) {
 
     if (result.error) throw result.error;
 
-    setFormMessage(
-      animeId
-        ? "Anime actualizado correctamente."
-        : "Anime creado correctamente.",
-      "success"
-    );
-
-    showToast(
-      animeId
-        ? "Cambios guardados correctamente."
-        : "Anime agregado al catálogo."
-    );
+    showToast(animeId
+      ? "Cambios guardados correctamente."
+      : "Anime agregado al catálogo.");
 
     await loadAnimes();
 
@@ -1095,17 +1100,12 @@ async function saveAnime(event) {
 
   } catch (error) {
     console.error("Error guardando anime:", error);
-
     setFormMessage(errorMessage(error), "error");
     showToast(errorMessage(error), "error");
 
-    // Si se subió una imagen pero falló el registro,
-    // no se elimina automáticamente para evitar perder
-    // una portada que pudiera estar siendo utilizada.
     if (uploadedUrl) {
       console.warn("Portada subida; el registro no se completó.");
     }
-
   } finally {
     setSaving(false);
   }
@@ -1126,7 +1126,6 @@ function editAnime(anime) {
   $("save-anime-button").textContent = "Guardar cambios";
 
   $("anime-id").value = anime.id;
-
   $("anime-title").value = anime.titulo || "";
   $("anime-aliases").value = (anime.aliases || []).join("\n");
   $("anime-description").value = anime.descripcion || "";
@@ -1165,11 +1164,7 @@ function editAnime(anime) {
   $("anime-active").checked = anime.activo !== false;
   $("anime-featured").checked = anime.destacado === true;
 
-  $("anime-extra").value = JSON.stringify(
-    anime.extra_data || {},
-    null,
-    2
-  );
+  $("anime-extra").value = JSON.stringify(anime.extra_data || {}, null, 2);
 
   currentCoverUrl = anime.portada_url || "";
   selectedCoverFile = null;
@@ -1195,24 +1190,24 @@ function editAnime(anime) {
 }
 
 // =====================================================
-// LIMPIAR FORMULARIO
+// LIMPIAR FORMULARIO DE ANIME
 // =====================================================
 
 function resetAnimeForm() {
   form?.reset();
 
-  $("anime-id").value = "";
+  if ($("anime-id")) $("anime-id").value = "";
 
   editingAnime = false;
 
-  $("form-title").textContent = "Agregar nuevo anime";
-  $("save-anime-button").textContent = "Guardar anime";
+  if ($("form-title")) $("form-title").textContent = "Agregar nuevo anime";
+  if ($("save-anime-button")) $("save-anime-button").textContent = "Guardar anime";
 
-  $("anime-active").checked = true;
-  $("anime-featured").checked = false;
+  if ($("anime-active")) $("anime-active").checked = true;
+  if ($("anime-featured")) $("anime-featured").checked = false;
 
-  $("anime-color").value = "#9b5cff";
-  $("anime-card-bg").value = "#171323";
+  if ($("anime-color")) $("anime-color").value = "#9b5cff";
+  if ($("anime-card-bg")) $("anime-card-bg").value = "#171323";
 
   updateColorLabel("anime-color", "anime-color-value");
   updateColorLabel("anime-card-bg", "anime-card-bg-value");
@@ -1221,7 +1216,7 @@ function resetAnimeForm() {
   selectedCoverFile = null;
   removeCurrentCover = false;
 
-  $("anime-cover").value = "";
+  if ($("anime-cover")) $("anime-cover").value = "";
 
   releasePreviewURL();
   showCoverPreview("");
@@ -1236,9 +1231,7 @@ function resetAnimeForm() {
 }
 
 $("reset-anime-form")?.addEventListener("click", () => {
-  if (!confirm("¿Deseas limpiar todos los campos del formulario?")) {
-    return;
-  }
+  if (!confirm("¿Deseas limpiar todos los campos del formulario?")) return;
 
   resetAnimeForm();
   showToast("Formulario limpiado.");
@@ -1250,7 +1243,6 @@ $("reset-anime-form")?.addEventListener("click", () => {
 
 async function deleteAnime(id) {
   const anime = animes.find(item => item.id === id);
-
   if (!anime) return;
 
   const confirmed = confirm(
@@ -1260,15 +1252,10 @@ async function deleteAnime(id) {
   if (!confirmed) return;
 
   try {
-    const { error } = await db
-      .from("animes")
-      .delete()
-      .eq("id", id);
-
+    const { error } = await db.from("animes").delete().eq("id", id);
     if (error) throw error;
 
     showToast("Anime eliminado correctamente.");
-
     await loadAnimes();
 
   } catch (error) {
@@ -1285,24 +1272,17 @@ function renderSagas() {
   const container = $("saga-list");
   if (!container) return;
 
-  const search = ($("saga-search")?.value || "")
-    .trim()
-    .toLowerCase();
-
+  const search = ($("saga-search")?.value || "").trim().toLowerCase();
   const sagaMap = new Map();
 
   animes.forEach(anime => {
     const name = String(anime.saga_name || "").trim();
-
     if (!name) return;
 
     const key = name.toLowerCase();
 
     if (!sagaMap.has(key)) {
-      sagaMap.set(key, {
-        name,
-        animes: []
-      });
+      sagaMap.set(key, { name, animes: [] });
     }
 
     sagaMap.get(key).animes.push(anime);
@@ -1329,7 +1309,6 @@ function renderSagas() {
 
     return `
       <article class="saga-card">
-
         <div class="saga-card-heading">
           <span class="saga-icon">◇</span>
           <div>
@@ -1342,18 +1321,12 @@ function renderSagas() {
           ${items.map(anime => `
             <button type="button" class="saga-anime-item"
               data-saga-edit="${escapeHTML(anime.id)}">
-
-              <span class="saga-order">
-                ${anime.saga_order ?? "—"}
-              </span>
-
+              <span class="saga-order">${anime.saga_order ?? "—"}</span>
               <span>${escapeHTML(anime.titulo)}</span>
-
               <span>→</span>
             </button>
           `).join("")}
         </div>
-
       </article>
     `;
   }).join("");
@@ -1370,6 +1343,601 @@ $("saga-list")?.addEventListener("click", event => {
 });
 
 // =====================================================
+// PUBLICACIONES: NOTICIAS, INFORMACIONES Y EVENTOS
+// =====================================================
+
+async function loadPublications() {
+  try {
+    const { data, error } = await db
+      .from("publicaciones")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    publications = data || [];
+
+    PUBLICATION_TYPES.forEach(type => renderPublications(type));
+
+  } catch (error) {
+    console.error("Error cargando publicaciones:", error);
+    showToast("No se pudieron cargar las publicaciones: " + errorMessage(error), "error");
+  }
+}
+
+function publicationTypeLabel(type) {
+  const labels = {
+    noticia: "Noticia",
+    informacion: "Información",
+    evento: "Evento"
+  };
+
+  return labels[type] || "Publicación";
+}
+
+function getPublicationElements(type) {
+  const viewNames = {
+    noticia: "noticias",
+    informacion: "informaciones",
+    evento: "eventos"
+  };
+
+  const view = viewNames[type];
+
+  return {
+    list: document.querySelector(
+      `#view-${view} [data-publication-list]`
+    ),
+    search: document.querySelector(
+      `#view-${view} [data-publication-search]`
+    ),
+    filter: document.querySelector(
+      `#view-${view} [data-publication-filter]`
+    ),
+    count: $(`${view}-results-count`)
+  };
+}
+
+function renderPublications(type) {
+  if (!PUBLICATION_TYPES.includes(type)) return;
+
+  const elements = getPublicationElements(type);
+  const container = elements.list;
+
+  if (!container) return;
+
+  const search = (elements.search?.value || "").trim().toLowerCase();
+  const filter = elements.filter?.value || "all";
+
+  let items = publications.filter(item => item.tipo === type);
+
+  items = items.filter(item => {
+    const searchable = [
+      item.titulo,
+      item.resumen,
+      item.contenido,
+      item.ubicacion,
+      item.slug
+    ].join(" ").toLowerCase();
+
+    if (search && !searchable.includes(search)) return false;
+
+    if (filter === "published" && !item.publicado) return false;
+    if (filter === "draft" && item.publicado) return false;
+    if (filter === "featured" && !item.destacado) return false;
+
+    return true;
+  });
+
+  if (elements.count) {
+    elements.count.textContent =
+      `${items.length} publicación${items.length === 1 ? "" : "es"}`;
+  }
+
+  if (!items.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <span>✦</span>
+        <p>No hay publicaciones en esta sección.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = items.map(item => {
+    const image = item.imagen_url
+      ? `<img src="${escapeHTML(item.imagen_url)}"
+          alt="${escapeHTML(item.titulo)}" loading="lazy">`
+      : `<div class="anime-no-cover">✦</div>`;
+
+    const status = item.publicado
+      ? `<span class="anime-status active">Publicado</span>`
+      : `<span class="anime-status inactive">Borrador</span>`;
+
+    const featured = item.destacado
+      ? `<span class="anime-featured">★ Destacado</span>`
+      : "";
+
+    const date = item.tipo === "evento"
+      ? formatDate(item.fecha_inicio || item.fecha_publicacion)
+      : formatDate(item.fecha_publicacion || item.created_at);
+
+    return `
+      <article class="anime-admin-card publication-admin-card"
+        data-publication-id="${escapeHTML(item.id)}">
+
+        <div class="anime-admin-cover publication-admin-cover">
+          ${image}
+          ${item.destacado ? `<span class="cover-star">★</span>` : ""}
+        </div>
+
+        <div class="anime-admin-info">
+          <h3>${escapeHTML(item.titulo)}</h3>
+          <p>${escapeHTML(item.resumen || "Sin resumen")}</p>
+
+          <div class="anime-card-badges">
+            ${status}
+            ${featured}
+          </div>
+
+          <div class="anime-card-date">${date}</div>
+
+          <div class="anime-card-actions">
+            <button type="button" class="secondary-button"
+              data-publication-edit="${escapeHTML(item.id)}">Editar</button>
+
+            <button type="button" class="danger-button"
+              data-publication-delete="${escapeHTML(item.id)}">Eliminar</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+// Búsqueda y filtros independientes
+
+PUBLICATION_TYPES.forEach(type => {
+  const elements = getPublicationElements(type);
+
+  elements.search?.addEventListener("input", () => {
+    renderPublications(type);
+  });
+
+  elements.filter?.addEventListener("change", () => {
+    renderPublications(type);
+  });
+});
+
+// Botones de crear y actualizar
+
+document.querySelectorAll("[data-new-publication]").forEach(button => {
+  button.addEventListener("click", () => {
+    const type = button.dataset.newPublication;
+
+    if (!PUBLICATION_TYPES.includes(type)) return;
+
+    openNewPublication(type);
+  });
+});
+
+document.querySelectorAll("[data-refresh-publications]").forEach(button => {
+  button.addEventListener("click", loadPublications);
+});
+
+// Delegación de eventos para editar y eliminar
+
+PUBLICATION_TYPES.forEach(type => {
+  const elements = getPublicationElements(type);
+
+  elements.list?.addEventListener("click", event => {
+    const editButton = event.target.closest("[data-publication-edit]");
+    const deleteButton = event.target.closest("[data-publication-delete]");
+
+    if (editButton) {
+      const item = publications.find(
+        publication => publication.id === editButton.dataset.publicationEdit
+      );
+
+      if (item) editPublication(item);
+    }
+
+    if (deleteButton) {
+      deletePublication(deleteButton.dataset.publicationDelete);
+    }
+  });
+});
+
+// =====================================================
+// IMAGEN DE PUBLICACIÓN: VISTA PREVIA
+// =====================================================
+
+function releasePublicationPreviewURL() {
+  if (publicationPreviewObjectURL) {
+    URL.revokeObjectURL(publicationPreviewObjectURL);
+    publicationPreviewObjectURL = null;
+  }
+}
+
+function showPublicationImagePreview(url) {
+  const image = $("publication-image-preview");
+  const placeholder = $("publication-image-placeholder");
+  const container = $("publication-image-preview-container");
+
+  if (!image || !placeholder) return;
+
+  if (!url) {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+
+    if (container) container.classList.remove("has-image");
+    return;
+  }
+
+  image.src = url;
+  image.hidden = false;
+  placeholder.hidden = true;
+
+  if (container) container.classList.add("has-image");
+}
+
+$("publication-image")?.addEventListener("change", event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  if (!CONFIG_FILE_TYPE_ALLOWED(file)) {
+    showToast("Formato de imagen no permitido.", "error");
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    showToast("La imagen supera el límite de 5 MB.", "error");
+    event.target.value = "";
+    return;
+  }
+
+  releasePublicationPreviewURL();
+
+  selectedPublicationImageFile = file;
+  removeCurrentPublicationImage = false;
+
+  publicationPreviewObjectURL = URL.createObjectURL(file);
+  showPublicationImagePreview(publicationPreviewObjectURL);
+});
+
+$("publication-remove-image")?.addEventListener("click", () => {
+  selectedPublicationImageFile = null;
+  removeCurrentPublicationImage = true;
+
+  if ($("publication-image")) {
+    $("publication-image").value = "";
+  }
+
+  releasePublicationPreviewURL();
+  showPublicationImagePreview("");
+
+  showToast("La imagen se eliminará al guardar.");
+});
+
+async function uploadPublicationImage(file) {
+  const extension = file.name.split(".").pop().toLowerCase();
+  const path = `publicaciones/${crypto.randomUUID()}.${extension}`;
+
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data } = db.storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+// =====================================================
+// FORMULARIO DE PUBLICACIONES
+// =====================================================
+
+function openNewPublication(type) {
+  publicationReturnView = type;
+  resetPublicationForm();
+
+  currentPublicationType = type;
+
+  if ($("publication-type")) {
+    $("publication-type").value = type;
+  }
+
+  if ($("publication-form-title")) {
+    $("publication-form-title").textContent =
+      `Crear ${publicationTypeLabel(type).toLowerCase()}`;
+  }
+
+  if ($("publication-form-description")) {
+    $("publication-form-description").textContent =
+      `Completa los datos de esta ${publicationTypeLabel(type).toLowerCase()}.`;
+  }
+
+  showView("publicacion-form");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetPublicationForm() {
+  publicationForm?.reset();
+
+  editingPublication = false;
+  currentPublicationImageUrl = "";
+  selectedPublicationImageFile = null;
+  removeCurrentPublicationImage = false;
+
+  releasePublicationPreviewURL();
+
+  if ($("publication-id")) $("publication-id").value = "";
+  if ($("publication-published")) $("publication-published").checked = false;
+  if ($("publication-featured")) $("publication-featured").checked = false;
+
+  if ($("publication-image")) $("publication-image").value = "";
+
+  if ($("publication-form-title")) {
+    $("publication-form-title").textContent = "Crear publicación";
+  }
+
+  if ($("publication-form-description")) {
+    $("publication-form-description").textContent = "";
+  }
+
+  if ($("publication-save-button")) {
+    $("publication-save-button").textContent = "Guardar publicación";
+    $("publication-save-button").disabled = false;
+  }
+
+  if ($("publication-message")) {
+    $("publication-message").textContent = "";
+    $("publication-message").className = "form-message";
+  }
+
+  showPublicationImagePreview("");
+}
+
+function editPublication(item) {
+  resetPublicationForm();
+
+  editingPublication = true;
+  currentPublicationType = item.tipo;
+  publicationReturnView = item.tipo === "noticia"
+    ? "noticias"
+    : item.tipo === "informacion"
+      ? "informaciones"
+      : "eventos";
+
+  if ($("publication-id")) $("publication-id").value = item.id;
+  if ($("publication-type")) $("publication-type").value = item.tipo;
+  if ($("publication-title")) $("publication-title").value = item.titulo || "";
+  if ($("publication-slug")) $("publication-slug").value = item.slug || "";
+  if ($("publication-summary")) $("publication-summary").value = item.resumen || "";
+  if ($("publication-content")) $("publication-content").value = item.contenido || "";
+
+  if ($("publication-published")) {
+    $("publication-published").checked = item.publicado === true;
+  }
+
+  if ($("publication-featured")) {
+    $("publication-featured").checked = item.destacado === true;
+  }
+
+  if ($("publication-date")) {
+    $("publication-date").value = toLocalDateTimeInput(item.fecha_publicacion);
+  }
+
+  if ($("publication-start")) {
+    $("publication-start").value = toLocalDateTimeInput(item.fecha_inicio);
+  }
+
+  if ($("publication-end")) {
+    $("publication-end").value = toLocalDateTimeInput(item.fecha_fin);
+  }
+
+  if ($("publication-location")) {
+    $("publication-location").value = item.ubicacion || "";
+  }
+
+  currentPublicationImageUrl = item.imagen_url || "";
+  selectedPublicationImageFile = null;
+  removeCurrentPublicationImage = false;
+
+  showPublicationImagePreview(currentPublicationImageUrl);
+
+  if ($("publication-form-title")) {
+    $("publication-form-title").textContent =
+      `Editar ${publicationTypeLabel(item.tipo).toLowerCase()}`;
+  }
+
+  if ($("publication-form-description")) {
+    $("publication-form-description").textContent =
+      "Modifica los datos y guarda los cambios.";
+  }
+
+  showView("publicacion-form");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setPublicationMessage(message, type = "error") {
+  const element = $("publication-message");
+  if (!element) return;
+
+  element.textContent = message;
+  element.className = `form-message ${type}`;
+}
+
+function collectPublicationData() {
+  const type = $("publication-type")?.value || currentPublicationType;
+  const title = $("publication-title")?.value.trim() || "";
+  const content = $("publication-content")?.value.trim() || "";
+
+  if (!PUBLICATION_TYPES.includes(type)) {
+    throw new Error("El tipo de publicación no es válido.");
+  }
+
+  if (!title) {
+    throw new Error("El título es obligatorio.");
+  }
+
+  if (!content) {
+    throw new Error("El contenido de la publicación es obligatorio.");
+  }
+
+  const startValue = $("publication-start")?.value || "";
+  const endValue = $("publication-end")?.value || "";
+
+  if (startValue && endValue) {
+    if (new Date(endValue) < new Date(startValue)) {
+      throw new Error("La fecha de finalización no puede ser anterior al inicio.");
+    }
+  }
+
+  return {
+    tipo: type,
+    titulo: title,
+    resumen: normalizeText($("publication-summary")?.value),
+    contenido: content,
+    publicado: $("publication-published")?.checked === true,
+    destacado: $("publication-featured")?.checked === true,
+    fecha_publicacion: fromDateTimeInput($("publication-date")?.value || ""),
+    fecha_inicio: fromDateTimeInput(startValue),
+    fecha_fin: fromDateTimeInput(endValue),
+    ubicacion: normalizeText($("publication-location")?.value)
+  };
+}
+
+async function savePublication(event) {
+  event.preventDefault();
+
+  const saveButton = $("publication-save-button");
+  const publicationId = $("publication-id")?.value.trim() || "";
+
+  let uploadedUrl = null;
+
+  try {
+    const data = collectPublicationData();
+
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = "Guardando...";
+    }
+
+    if (selectedPublicationImageFile) {
+      setPublicationMessage("Subiendo imagen...", "info");
+      uploadedUrl = await uploadPublicationImage(selectedPublicationImageFile);
+      data.imagen_url = uploadedUrl;
+    } else if (removeCurrentPublicationImage) {
+      data.imagen_url = null;
+    } else {
+      data.imagen_url = currentPublicationImageUrl || null;
+    }
+
+    data.slug = await createUniquePublicationSlug(
+      data.titulo,
+      publicationId || null,
+      $("publication-slug")?.value.trim() || ""
+    );
+
+    data.updated_at = new Date().toISOString();
+
+    let result;
+
+    if (publicationId) {
+      result = await db
+        .from("publicaciones")
+        .update(data)
+        .eq("id", publicationId)
+        .select()
+        .single();
+    } else {
+      result = await db
+        .from("publicaciones")
+        .insert(data)
+        .select()
+        .single();
+    }
+
+    if (result.error) throw result.error;
+
+    showToast(publicationId
+      ? "Publicación actualizada correctamente."
+      : "Publicación creada correctamente.");
+
+    await loadPublications();
+
+    resetPublicationForm();
+    showView(publicationReturnView);
+
+  } catch (error) {
+    console.error("Error guardando publicación:", error);
+    setPublicationMessage(errorMessage(error), "error");
+    showToast(errorMessage(error), "error");
+
+    if (uploadedUrl) {
+      console.warn("Imagen subida; el registro no se completó.");
+    }
+  } finally {
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = editingPublication
+        ? "Guardar cambios"
+        : "Guardar publicación";
+    }
+  }
+}
+
+publicationForm?.addEventListener("submit", savePublication);
+
+// Cancelar formulario
+
+function cancelPublicationForm() {
+  resetPublicationForm();
+  showView(publicationReturnView);
+}
+
+$("publication-cancel-button")?.addEventListener("click", cancelPublicationForm);
+$("publication-cancel-form-button")?.addEventListener("click", cancelPublicationForm);
+
+// =====================================================
+// ELIMINAR PUBLICACIÓN
+// =====================================================
+
+async function deletePublication(id) {
+  const item = publications.find(publication => publication.id === id);
+  if (!item) return;
+
+  const confirmed = confirm(
+    `¿Seguro que deseas eliminar "${item.titulo}"?\n\nEsta acción no se puede deshacer.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { error } = await db
+      .from("publicaciones")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+
+    showToast("Publicación eliminada correctamente.");
+    await loadPublications();
+
+  } catch (error) {
+    console.error("Error eliminando publicación:", error);
+    showToast(errorMessage(error), "error");
+  }
+}
+
+// =====================================================
 // INICIALIZACIÓN
 // =====================================================
 
@@ -1383,6 +1951,7 @@ async function initializePanel() {
     renderDownloads();
 
     await loadAnimes();
+    await loadPublications();
 
     showView("dashboard");
 
