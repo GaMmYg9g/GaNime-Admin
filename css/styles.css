@@ -972,7 +972,7 @@ img {
 }
 
 /* =========================================================
-   FORMULARIO
+   FORMULARIO DE ANIME
    ========================================================= */
 
 #anime-form {
@@ -1483,6 +1483,345 @@ img {
 }
 
 /* =========================================================
+   PUBLICACIONES — NOTICIAS, INFORMACIONES Y EVENTOS
+   ========================================================= */
+
+.publication-admin-grid,
+.publications-grid,
+.publication-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  align-items: stretch;
+}
+
+.publication-admin-card,
+.publication-item {
+  display: flex;
+  min-width: 0;
+  min-height: 175px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--surface), #110d1c);
+  transition: var(--transition);
+}
+
+.publication-admin-card:hover,
+.publication-item:hover {
+  border-color: rgba(155, 92, 255, .48);
+  box-shadow: var(--glow);
+  transform: translateY(-2px);
+}
+
+.publication-admin-cover,
+.publication-cover {
+  position: relative;
+  width: 135px;
+  min-height: 175px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at center, rgba(155, 92, 255, .18), transparent 65%),
+    var(--surface-3);
+}
+
+.publication-admin-cover img,
+.publication-cover img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.publication-admin-cover-placeholder,
+.publication-cover-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--purple-light);
+  font-size: 35px;
+}
+
+.publication-admin-info,
+.publication-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 15px;
+  flex: 1;
+}
+
+.publication-admin-info h3,
+.publication-info h3 {
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.publication-admin-info p,
+.publication-info p {
+  display: -webkit-box;
+  width: 100%;
+  margin: 8px 0 12px;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.publication-admin-meta,
+.publication-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.publication-type-badge,
+.publication-status-badge,
+.publication-featured-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 23px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.publication-type-badge {
+  border: 1px solid rgba(155, 92, 255, .2);
+  background: rgba(155, 92, 255, .13);
+  color: var(--purple-light);
+}
+
+.publication-type-badge.news {
+  background: rgba(155, 92, 255, .13);
+  color: var(--purple-light);
+}
+
+.publication-type-badge.information {
+  background: rgba(75, 160, 255, .12);
+  color: #85bdff;
+}
+
+.publication-type-badge.event {
+  background: rgba(232, 196, 106, .13);
+  color: var(--gold);
+}
+
+.publication-status-badge.published {
+  background: rgba(75, 214, 154, .12);
+  color: var(--green);
+}
+
+.publication-status-badge.draft {
+  background: rgba(255, 100, 124, .12);
+  color: #ff8b9e;
+}
+
+.publication-featured-badge {
+  background: rgba(232, 196, 106, .12);
+  color: var(--gold);
+}
+
+.publication-admin-date,
+.publication-date {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.publication-admin-actions,
+.publication-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: 100%;
+  margin-top: 13px;
+}
+
+.publication-admin-actions button,
+.publication-actions button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 10px;
+}
+
+.publication-admin-actions .secondary-button,
+.publication-actions .secondary-button {
+  flex: 1;
+}
+
+.publication-admin-actions .danger-button,
+.publication-actions .danger-button {
+  flex-shrink: 0;
+}
+
+/* Barra de filtros de publicaciones */
+
+[data-publications-view] .toolbar {
+  margin-bottom: 18px;
+}
+
+[data-publications-view] .results-information {
+  margin-top: 5px;
+}
+
+/* Formulario de publicaciones */
+
+#publication-form {
+  width: 100%;
+}
+
+#view-publicacion-form .form-layout {
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+
+#view-publicacion-form .form-side-column {
+  position: sticky;
+  top: 105px;
+}
+
+.publication-image-card {
+  overflow: hidden;
+}
+
+.publication-image-preview-container {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 230px;
+  max-height: 360px;
+  overflow: hidden;
+  border: 1px dashed rgba(190, 155, 255, .3);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(155, 92, 255, .14), transparent 60%),
+    var(--bg-soft);
+}
+
+.publication-image-preview-container img,
+#publication-image-preview {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.publication-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 230px;
+  padding: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.publication-image-placeholder > span {
+  color: var(--purple-light);
+  font-size: 43px;
+}
+
+.publication-image-placeholder strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.publication-image-placeholder small {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#publication-image {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-soft);
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+#publication-image::file-selector-button {
+  margin-right: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(155, 92, 255, .35);
+  border-radius: 7px;
+  background: rgba(155, 92, 255, .15);
+  color: var(--purple-light);
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+#publication-remove-image {
+  width: 100%;
+  margin-top: 10px;
+}
+
+#publication-content {
+  min-height: 230px;
+  line-height: 1.7;
+}
+
+#publication-summary {
+  min-height: 90px;
+}
+
+.publication-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.publication-form-actions button {
+  flex: 1;
+}
+
+.publication-date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Etiquetas de publicación */
+
+.publication-flags {
+  display: grid;
+  gap: 15px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-soft);
+}
+
+.publication-flags .switch-row + .switch-row {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* =========================================================
    ESTADOS VACÍOS
    ========================================================= */
 
@@ -1586,6 +1925,12 @@ img {
     padding-right: 24px;
     padding-left: 24px;
   }
+
+  .publication-admin-grid,
+  .publications-grid,
+  .publication-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* =========================================================
@@ -1642,11 +1987,13 @@ img {
     grid-template-columns: 1fr;
   }
 
-  .form-layout {
+  .form-layout,
+  #view-publicacion-form .form-layout {
     grid-template-columns: 1fr;
   }
 
-  .form-side-column {
+  .form-side-column,
+  #view-publicacion-form .form-side-column {
     position: static;
     grid-row: 1;
   }
@@ -1677,6 +2024,19 @@ img {
   .cover-card .danger-text {
     grid-column: 2;
     margin: 0;
+  }
+
+  .publication-image-card {
+    display: block;
+  }
+
+  .publication-image-preview-container {
+    min-height: 190px;
+    max-height: 260px;
+  }
+
+  #publication-image-preview {
+    max-height: 260px;
   }
 }
 
@@ -1770,6 +2130,12 @@ img {
     font-size: 10px;
   }
 
+  .cover-card .upload-help,
+  .cover-card .danger-text {
+    grid-column: 2;
+    margin: 0;
+  }
+
   .saga-grid {
     grid-template-columns: 1fr;
   }
@@ -1787,6 +2153,52 @@ img {
   .panel-footer {
     flex-direction: column;
     gap: 6px;
+  }
+
+  .publication-admin-card,
+  .publication-item {
+    min-height: 145px;
+  }
+
+  .publication-admin-cover,
+  .publication-cover {
+    width: 105px;
+    min-height: 145px;
+  }
+
+  .publication-admin-info,
+  .publication-info {
+    padding: 11px;
+  }
+
+  .publication-admin-info h3,
+  .publication-info h3 {
+    font-size: 12px;
+  }
+
+  .publication-admin-info p,
+  .publication-info p {
+    font-size: 10px;
+    -webkit-line-clamp: 2;
+  }
+
+  .publication-admin-actions button,
+  .publication-actions button {
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: 9px;
+  }
+
+  .publication-date-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .publication-form-actions {
+    flex-direction: column;
+  }
+
+  .publication-form-actions button {
+    width: 100%;
   }
 }
 
@@ -1807,5 +2219,17 @@ img {
   .cover-card .upload-help,
   .cover-card .danger-text {
     grid-column: auto;
+  }
+
+  .publication-admin-card,
+  .publication-item {
+    flex-direction: column;
+  }
+
+  .publication-admin-cover,
+  .publication-cover {
+    width: 100%;
+    height: 175px;
+    min-height: 175px;
   }
 }
