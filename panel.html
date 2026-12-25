@@ -1,0 +1,804 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090711">
+  <meta name="description" content="Panel administrativo de GaNime">
+  <title>Panel | GaNime Admin</title>
+
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="admin-panel">
+
+  <div class="panel-layout">
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="sidebar-brand">
+        <div class="brand-icon">G</div>
+        <div class="brand-text">
+          <strong>GaNime</strong>
+          <span>ADMINISTRACIÓN</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">MENÚ PRINCIPAL</div>
+
+      <nav class="sidebar-nav">
+
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">⌂</span>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="animes">
+          <span class="nav-icon">▣</span>
+          <span>Todos los animes</span>
+        </button>
+
+        <button class="nav-item" data-view="crear">
+          <span class="nav-icon">＋</span>
+          <span>Agregar anime</span>
+        </button>
+
+        <button class="nav-item" data-view="sagas">
+          <span class="nav-icon">◇</span>
+          <span>Sagas</span>
+        </button>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <div class="sidebar-section-label">CUENTA</div>
+
+        <button class="nav-item" data-view="ajustes">
+          <span class="nav-icon">⚙</span>
+          <span>Ajustes</span>
+        </button>
+
+        <button class="nav-item logout-item" id="logout-button">
+          <span class="nav-icon">↪</span>
+          <span>Cerrar sesión</span>
+        </button>
+
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        Sistema conectado
+      </div>
+
+    </aside>
+
+    <main class="panel-main">
+
+      <header class="topbar">
+
+        <div class="topbar-left">
+          <button class="mobile-menu-button" id="mobile-menu-button"
+            aria-label="Abrir menú">☰</button>
+
+          <div>
+            <div class="topbar-eyebrow">PANEL DE CONTROL</div>
+            <h1 id="page-title">Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="admin-profile">
+            <div class="profile-avatar">G</div>
+            <div class="profile-info">
+              <strong id="admin-name">Administrador</strong>
+              <span>Administrador autorizado</span>
+            </div>
+          </div>
+        </div>
+
+      </header>
+
+      <div class="panel-content">
+
+        <!-- DASHBOARD -->
+
+        <section class="panel-view active" id="view-dashboard">
+
+          <div class="welcome-section">
+            <div>
+              <span class="section-kicker">BIENVENIDO A GANIME</span>
+              <h2>Tu catálogo, bajo control.</h2>
+              <p>Administra animes, temporadas, episodios y descargas.</p>
+            </div>
+
+            <button class="primary-button" data-action="crear">
+              <span>＋</span> Agregar anime
+            </button>
+          </div>
+
+          <div class="stats-grid">
+
+            <article class="stat-card">
+              <div class="stat-icon purple">▣</div>
+              <div class="stat-label">ANIMES REGISTRADOS</div>
+              <strong id="stat-total">—</strong>
+              <span>Total en la base de datos</span>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-icon green">✓</div>
+              <div class="stat-label">ANIMES ACTIVOS</div>
+              <strong id="stat-active">—</strong>
+              <span>Visibles en el catálogo</span>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-icon gold">★</div>
+              <div class="stat-label">DESTACADOS</div>
+              <strong id="stat-featured">—</strong>
+              <span>Animes destacados</span>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-icon pink">◷</div>
+              <div class="stat-label">EN LA BASE DE DATOS</div>
+              <strong id="stat-inactive">—</strong>
+              <span>Animes ocultos o inactivos</span>
+            </article>
+
+          </div>
+
+          <div class="dashboard-grid">
+
+            <article class="dashboard-card">
+              <div class="card-heading">
+                <div>
+                  <h3>Acciones rápidas</h3>
+                  <p>Accede directamente a las herramientas.</p>
+                </div>
+              </div>
+
+              <div class="quick-actions">
+
+                <button class="quick-action" data-action="crear">
+                  <span class="quick-icon">＋</span>
+                  <span>
+                    <strong>Nuevo anime</strong>
+                    <small>Registrar contenido</small>
+                  </span>
+                  <span class="quick-arrow">→</span>
+                </button>
+
+                <button class="quick-action" data-action="animes">
+                  <span class="quick-icon">▤</span>
+                  <span>
+                    <strong>Administrar catálogo</strong>
+                    <small>Editar contenido existente</small>
+                  </span>
+                  <span class="quick-arrow">→</span>
+                </button>
+
+                <button class="quick-action" data-action="sagas">
+                  <span class="quick-icon">◇</span>
+                  <span>
+                    <strong>Administrar sagas</strong>
+                    <small>Organizar colecciones</small>
+                  </span>
+                  <span class="quick-arrow">→</span>
+                </button>
+
+              </div>
+            </article>
+
+            <article class="dashboard-card">
+              <div class="card-heading">
+                <div>
+                  <h3>Últimos registros</h3>
+                  <p>Contenido agregado recientemente.</p>
+                </div>
+                <button class="text-button" data-action="animes">
+                  Ver todos →
+                </button>
+              </div>
+
+              <div id="recent-animes" class="recent-animes">
+                <div class="empty-state">
+                  <span>▣</span>
+                  <p>Cargando registros...</p>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+        </section>
+
+        <!-- LISTADO DE ANIMES -->
+
+        <section class="panel-view" id="view-animes">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">CONTENIDO</span>
+              <h2>Todos los animes</h2>
+              <p>Busca, consulta, edita y organiza tu catálogo.</p>
+            </div>
+
+            <button class="primary-button" data-action="crear">
+              ＋ Agregar anime
+            </button>
+          </div>
+
+          <div class="toolbar">
+
+            <div class="search-box">
+              <span>⌕</span>
+              <input type="search" id="anime-search"
+                placeholder="Buscar por nombre...">
+            </div>
+
+            <select id="anime-status-filter">
+              <option value="all">Todos los estados</option>
+              <option value="active">Activos</option>
+              <option value="inactive">Ocultos</option>
+              <option value="featured">Destacados</option>
+            </select>
+
+            <select id="anime-sort">
+              <option value="recent">Más recientes</option>
+              <option value="oldest">Más antiguos</option>
+              <option value="alphabetical">Orden alfabético</option>
+              <option value="rating">Mejor valorados</option>
+            </select>
+
+          </div>
+
+          <div class="results-information">
+            <span id="anime-results-count">Cargando animes...</span>
+            <button class="text-button" id="refresh-animes">↻ Actualizar</button>
+          </div>
+
+          <div id="anime-list" class="anime-admin-grid">
+            <div class="empty-state">
+              <span>▣</span>
+              <p>Cargando catálogo...</p>
+            </div>
+          </div>
+
+          <div id="anime-pagination" class="pagination"></div>
+
+        </section>
+
+        <!-- CREAR / EDITAR ANIME -->
+
+        <section class="panel-view" id="view-crear">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">GESTIÓN DE CONTENIDO</span>
+              <h2 id="form-title">Agregar nuevo anime</h2>
+              <p>Completa la información del contenido que deseas publicar.</p>
+            </div>
+
+            <button class="secondary-button" id="cancel-anime-form">
+              ← Volver al catálogo
+            </button>
+          </div>
+
+          <form id="anime-form" autocomplete="off">
+
+            <input type="hidden" id="anime-id">
+
+            <div class="form-layout">
+
+              <div class="form-main-column">
+
+                <!-- INFORMACIÓN PRINCIPAL -->
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">01</span>
+                    <div>
+                      <h3>Información principal</h3>
+                      <p>Datos básicos de identificación.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group full-width">
+                      <label for="anime-title">Título principal *</label>
+                      <input type="text" id="anime-title" required
+                        maxlength="200" placeholder="Ej. Naruto Shippuden">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-aliases">Otros nombres</label>
+                      <textarea id="anime-aliases" rows="3"
+                        placeholder="Un nombre por línea"></textarea>
+                      <small>Incluye nombres alternativos si existen.</small>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-description">Descripción</label>
+                      <textarea id="anime-description" rows="5"
+                        placeholder="Escribe la sinopsis del anime..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-type">Tipo</label>
+                      <select id="anime-type">
+                        <option value="">Seleccionar tipo</option>
+                        <option value="TV">TV</option>
+                        <option value="Película">Película</option>
+                        <option value="OVA">OVA</option>
+                        <option value="ONA">ONA</option>
+                        <option value="Especial">Especial</option>
+                        <option value="Otro">Otro</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-year">Año</label>
+                      <input type="number" id="anime-year"
+                        min="1900" max="2100" placeholder="2026">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-studio">Estudio</label>
+                      <input type="text" id="anime-studio"
+                        placeholder="Estudio de animación">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-creator">Creador</label>
+                      <input type="text" id="anime-creator"
+                        placeholder="Autor o creador">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-status">Estado</label>
+                      <select id="anime-status">
+                        <option value="">Seleccionar estado</option>
+                        <option value="En emisión">En emisión</option>
+                        <option value="Finalizado">Finalizado</option>
+                        <option value="Próximamente">Próximamente</option>
+                        <option value="En pausa">En pausa</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-rating">Valoración</label>
+                      <input type="number" id="anime-rating"
+                        min="0" max="10" step="0.01" placeholder="9.5">
+                    </div>
+
+                  </div>
+
+                </article>
+
+                <!-- CATEGORÍAS Y SAGA -->
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">02</span>
+                    <div>
+                      <h3>Clasificación y organización</h3>
+                      <p>Categorías y pertenencia a una saga.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="anime-categories">Categorías</label>
+                    <input type="text" id="anime-categories"
+                      placeholder="Acción, Aventura, Fantasía">
+                    <small>Separa las categorías con comas.</small>
+                  </div>
+
+                  <div class="form-divider"></div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group">
+                      <label for="anime-saga">Nombre de la saga</label>
+                      <input type="text" id="anime-saga"
+                        placeholder="Ej. Dragon Ball">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-saga-order">Orden dentro de la saga</label>
+                      <input type="number" id="anime-saga-order"
+                        min="1" placeholder="1">
+                    </div>
+
+                  </div>
+
+                </article>
+
+                <!-- TEMPORADAS Y EPISODIOS -->
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">03</span>
+                    <div>
+                      <h3>Temporadas y episodios</h3>
+                      <p>Información general del contenido.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group">
+                      <label for="anime-seasons-total">Temporadas totales</label>
+                      <input type="number" id="anime-seasons-total"
+                        min="0" placeholder="1">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-season-current">Temporada actual</label>
+                      <input type="number" id="anime-season-current"
+                        min="0" placeholder="1">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-episodes-total">Episodios totales</label>
+                      <input type="number" id="anime-episodes-total"
+                        min="0" placeholder="24">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-episodes-current">Episodios disponibles</label>
+                      <input type="number" id="anime-episodes-current"
+                        min="0" placeholder="24">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-parts-total">Partes totales</label>
+                      <input type="number" id="anime-parts-total"
+                        min="0" placeholder="1">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-part-current">Parte actual</label>
+                      <input type="number" id="anime-part-current"
+                        min="0" placeholder="1">
+                    </div>
+
+                  </div>
+
+                  <div class="form-divider"></div>
+
+                  <div class="dynamic-section-heading">
+                    <div>
+                      <h4>Detalles de temporadas</h4>
+                      <p>Podrás organizar temporadas y episodios individualmente.</p>
+                    </div>
+                    <button type="button" class="secondary-button"
+                      id="add-season-button">＋ Añadir temporada</button>
+                  </div>
+
+                  <div id="seasons-container" class="dynamic-container">
+                    <div class="dynamic-empty">
+                      Todavía no has agregado temporadas detalladas.
+                    </div>
+                  </div>
+
+                </article>
+
+                <!-- DESCARGAS -->
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">04</span>
+                    <div>
+                      <h3>Descargas y calidad</h3>
+                      <p>Enlaces y características de descarga.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group">
+                      <label for="anime-quality">Calidad</label>
+                      <input type="text" id="anime-quality"
+                        placeholder="1080p, 720p, 480p">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-episode-size">Tamaño por capítulo</label>
+                      <input type="text" id="anime-episode-size"
+                        placeholder="150 MB">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-total-size">Tamaño total</label>
+                      <input type="text" id="anime-total-size"
+                        placeholder="3.5 GB">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-download-link">Enlace de descarga principal</label>
+                      <input type="url" id="anime-download-link"
+                        placeholder="https://...">
+                    </div>
+
+                    <div class="form-group full-width">
+                      <label for="anime-opening">Opening</label>
+                      <input type="text" id="anime-opening"
+                        placeholder="Nombre o enlace del opening">
+                    </div>
+
+                  </div>
+
+                  <div class="form-divider"></div>
+
+                  <div class="dynamic-section-heading">
+                    <div>
+                      <h4>Enlaces adicionales</h4>
+                      <p>Agrega diferentes opciones de descarga.</p>
+                    </div>
+                    <button type="button" class="secondary-button"
+                      id="add-download-button">＋ Añadir enlace</button>
+                  </div>
+
+                  <div id="downloads-container" class="dynamic-container">
+                    <div class="dynamic-empty">
+                      Todavía no has agregado enlaces adicionales.
+                    </div>
+                  </div>
+
+                </article>
+
+                <!-- PERSONALIZACIÓN -->
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">05</span>
+                    <div>
+                      <h3>Personalización visual</h3>
+                      <p>Colores y apariencia de la tarjeta.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group">
+                      <label for="anime-color">Color principal</label>
+                      <div class="color-input-wrapper">
+                        <input type="color" id="anime-color" value="#9b5cff">
+                        <span id="anime-color-value">#9b5cff</span>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-card-bg">Fondo de tarjeta</label>
+                      <div class="color-input-wrapper">
+                        <input type="color" id="anime-card-bg" value="#171323">
+                        <span id="anime-card-bg-value">#171323</span>
+                      </div>
+                    </div>
+
+                  </div>
+
+                </article>
+
+                <!-- INFORMACIÓN EXTRA -->
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">06</span>
+                    <div>
+                      <h3>Información adicional</h3>
+                      <p>Datos especiales que no encajan en otros campos.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="anime-extra">Datos adicionales (JSON)</label>
+                    <textarea id="anime-extra" rows="6"
+                      placeholder='{"campo":"valor"}'></textarea>
+                    <small>Opcional. Debe contener un objeto JSON válido.</small>
+                  </div>
+
+                </article>
+
+              </div>
+
+              <!-- COLUMNA LATERAL -->
+
+              <aside class="form-side-column">
+
+                <article class="form-card cover-card">
+
+                  <div class="form-card-heading">
+                    <div>
+                      <h3>Portada del anime</h3>
+                      <p>Imagen principal del catálogo.</p>
+                    </div>
+                  </div>
+
+                  <div class="cover-preview" id="cover-preview-container">
+                    <div class="cover-placeholder" id="cover-placeholder">
+                      <span>▧</span>
+                      <strong>Vista previa</strong>
+                      <small>La portada aparecerá aquí</small>
+                    </div>
+
+                    <img id="cover-preview" alt="Vista previa de portada"
+                      hidden>
+                  </div>
+
+                  <label class="upload-button" for="anime-cover">
+                    <span>↑</span> Seleccionar imagen
+                  </label>
+
+                  <input type="file" id="anime-cover"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    hidden>
+
+                  <p class="upload-help">
+                    JPG, PNG, WEBP o AVIF. Máximo 5 MB.
+                  </p>
+
+                  <button type="button" class="text-button danger-text"
+                    id="remove-cover-button">Eliminar imagen seleccionada</button>
+
+                </article>
+
+                <article class="form-card publication-card">
+
+                  <h3>Publicación</h3>
+
+                  <label class="switch-row">
+                    <span>
+                      <strong>Anime activo</strong>
+                      <small>Visible en el catálogo público.</small>
+                    </span>
+                    <input type="checkbox" id="anime-active" checked>
+                    <span class="switch"></span>
+                  </label>
+
+                  <div class="form-divider"></div>
+
+                  <label class="switch-row">
+                    <span>
+                      <strong>Destacado</strong>
+                      <small>Aparecerá en secciones destacadas.</small>
+                    </span>
+                    <input type="checkbox" id="anime-featured">
+                    <span class="switch"></span>
+                  </label>
+
+                </article>
+
+                <article class="form-card save-card">
+
+                  <div class="save-card-icon">✦</div>
+                  <h3>Guardar anime</h3>
+                  <p>Revisa los datos antes de guardar los cambios.</p>
+
+                  <button type="submit" class="primary-button full-button"
+                    id="save-anime-button">
+                    Guardar anime
+                  </button>
+
+                  <button type="button" class="secondary-button full-button"
+                    id="reset-anime-form">Limpiar formulario</button>
+
+                  <div id="anime-form-message" class="form-message"></div>
+
+                </article>
+
+              </aside>
+
+            </div>
+
+          </form>
+
+        </section>
+
+        <!-- SAGAS -->
+
+        <section class="panel-view" id="view-sagas">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">ORGANIZACIÓN</span>
+              <h2>Sagas</h2>
+              <p>Consulta las colecciones y sus animes asociados.</p>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input type="search" id="saga-search"
+                placeholder="Buscar saga...">
+            </div>
+          </div>
+
+          <div id="saga-list" class="saga-grid">
+            <div class="empty-state">
+              <span>◇</span>
+              <p>Cargando sagas...</p>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- AJUSTES -->
+
+        <section class="panel-view" id="view-ajustes">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">CONFIGURACIÓN</span>
+              <h2>Ajustes</h2>
+              <p>Información de tu sesión administrativa.</p>
+            </div>
+          </div>
+
+          <article class="form-card settings-card">
+
+            <h3>Cuenta administrativa</h3>
+
+            <div class="settings-row">
+              <span>Correo electrónico</span>
+              <strong id="settings-email">Cargando...</strong>
+            </div>
+
+            <div class="settings-row">
+              <span>Estado de autorización</span>
+              <strong class="settings-authorized">Administrador autorizado</strong>
+            </div>
+
+            <div class="settings-row">
+              <span>Proyecto</span>
+              <strong>GaNime</strong>
+            </div>
+
+            <div class="settings-row">
+              <span>Almacenamiento de imágenes</span>
+              <strong>anime-images</strong>
+            </div>
+
+            <div class="form-divider"></div>
+
+            <button class="secondary-button" id="settings-logout">
+              Cerrar sesión
+            </button>
+
+          </article>
+
+        </section>
+
+      </div>
+
+      <footer class="panel-footer">
+        <span>GaNime Admin</span>
+        <span>Panel de administración del catálogo</span>
+      </footer>
+
+    </main>
+
+  </div>
+
+  <div class="panel-overlay" id="panel-overlay"></div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="./js/panel.js"></script>
+
+</body>
+</html>
