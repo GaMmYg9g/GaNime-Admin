@@ -54,6 +54,27 @@
 
       </nav>
 
+      <div class="sidebar-section-label">PUBLICACIONES</div>
+
+      <nav class="sidebar-nav">
+
+        <button class="nav-item" data-view="noticias">
+          <span class="nav-icon">▤</span>
+          <span>Noticias</span>
+        </button>
+
+        <button class="nav-item" data-view="informaciones">
+          <span class="nav-icon">ⓘ</span>
+          <span>Informaciones</span>
+        </button>
+
+        <button class="nav-item" data-view="eventos">
+          <span class="nav-icon">▦</span>
+          <span>Eventos</span>
+        </button>
+
+      </nav>
+
       <div class="sidebar-bottom">
 
         <div class="sidebar-section-label">CUENTA</div>
@@ -113,7 +134,7 @@
             <div>
               <span class="section-kicker">BIENVENIDO A GANIME</span>
               <h2>Tu catálogo, bajo control.</h2>
-              <p>Administra animes, temporadas, episodios y descargas.</p>
+              <p>Administra animes, temporadas, episodios, descargas y publicaciones.</p>
             </div>
 
             <button class="primary-button" data-action="crear">
@@ -188,6 +209,24 @@
                   <span>
                     <strong>Administrar sagas</strong>
                     <small>Organizar colecciones</small>
+                  </span>
+                  <span class="quick-arrow">→</span>
+                </button>
+
+                <button class="quick-action" data-action="noticias">
+                  <span class="quick-icon">▤</span>
+                  <span>
+                    <strong>Publicar noticia</strong>
+                    <small>Compartir novedades</small>
+                  </span>
+                  <span class="quick-arrow">→</span>
+                </button>
+
+                <button class="quick-action" data-action="eventos">
+                  <span class="quick-icon">▦</span>
+                  <span>
+                    <strong>Administrar eventos</strong>
+                    <small>Crear y organizar eventos</small>
                   </span>
                   <span class="quick-arrow">→</span>
                 </button>
@@ -298,8 +337,6 @@
 
               <div class="form-main-column">
 
-                <!-- INFORMACIÓN PRINCIPAL -->
-
                 <article class="form-card">
 
                   <div class="form-card-heading">
@@ -383,8 +420,6 @@
 
                 </article>
 
-                <!-- CATEGORÍAS Y SAGA -->
-
                 <article class="form-card">
 
                   <div class="form-card-heading">
@@ -421,8 +456,6 @@
                   </div>
 
                 </article>
-
-                <!-- TEMPORADAS Y EPISODIOS -->
 
                 <article class="form-card">
 
@@ -493,8 +526,6 @@
 
                 </article>
 
-                <!-- DESCARGAS -->
-
                 <article class="form-card">
 
                   <div class="form-card-heading">
@@ -558,8 +589,6 @@
 
                 </article>
 
-                <!-- PERSONALIZACIÓN -->
-
                 <article class="form-card">
 
                   <div class="form-card-heading">
@@ -592,8 +621,6 @@
 
                 </article>
 
-                <!-- INFORMACIÓN EXTRA -->
-
                 <article class="form-card">
 
                   <div class="form-card-heading">
@@ -614,8 +641,6 @@
                 </article>
 
               </div>
-
-              <!-- COLUMNA LATERAL -->
 
               <aside class="form-side-column">
 
@@ -737,6 +762,392 @@
 
         </section>
 
+        <!-- NOTICIAS -->
+
+        <section class="panel-view" id="view-noticias"
+          data-publications-view="noticia">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">PUBLICACIONES</span>
+              <h2>Noticias</h2>
+              <p>Publica novedades, anuncios y noticias relacionadas con GaNime y el mundo del anime.</p>
+            </div>
+
+            <button class="primary-button" type="button"
+              data-new-publication="noticia">
+              ＋ Nueva noticia
+            </button>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input type="search" id="noticias-search"
+                data-publication-search="noticia"
+                placeholder="Buscar noticias...">
+            </div>
+
+            <select id="noticias-status-filter"
+              data-publication-filter="noticia">
+              <option value="all">Todos los estados</option>
+              <option value="published">Publicadas</option>
+              <option value="draft">Borradores</option>
+              <option value="featured">Destacadas</option>
+            </select>
+          </div>
+
+          <div class="results-information">
+            <span id="noticias-results-count">Cargando noticias...</span>
+            <button class="text-button" type="button"
+              data-refresh-publications="noticia">↻ Actualizar</button>
+          </div>
+
+          <div id="noticias-list" class="publication-admin-grid"
+            data-publication-list="noticia">
+            <div class="empty-state">
+              <span>▤</span>
+              <p>Cargando noticias...</p>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- INFORMACIONES -->
+
+        <section class="panel-view" id="view-informaciones"
+          data-publications-view="informacion">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">PUBLICACIONES</span>
+              <h2>Informaciones</h2>
+              <p>Gestiona avisos, comunicados e información importante para los visitantes.</p>
+            </div>
+
+            <button class="primary-button" type="button"
+              data-new-publication="informacion">
+              ＋ Nueva información
+            </button>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input type="search" id="informaciones-search"
+                data-publication-search="informacion"
+                placeholder="Buscar informaciones...">
+            </div>
+
+            <select id="informaciones-status-filter"
+              data-publication-filter="informacion">
+              <option value="all">Todos los estados</option>
+              <option value="published">Publicadas</option>
+              <option value="draft">Borradores</option>
+              <option value="featured">Destacadas</option>
+            </select>
+          </div>
+
+          <div class="results-information">
+            <span id="informaciones-results-count">Cargando informaciones...</span>
+            <button class="text-button" type="button"
+              data-refresh-publications="informacion">↻ Actualizar</button>
+          </div>
+
+          <div id="informaciones-list" class="publication-admin-grid"
+            data-publication-list="informacion">
+            <div class="empty-state">
+              <span>ⓘ</span>
+              <p>Cargando informaciones...</p>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- EVENTOS -->
+
+        <section class="panel-view" id="view-eventos"
+          data-publications-view="evento">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">PUBLICACIONES</span>
+              <h2>Eventos</h2>
+              <p>Crea y administra eventos, fechas especiales y actividades.</p>
+            </div>
+
+            <button class="primary-button" type="button"
+              data-new-publication="evento">
+              ＋ Nuevo evento
+            </button>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span>⌕</span>
+              <input type="search" id="eventos-search"
+                data-publication-search="evento"
+                placeholder="Buscar eventos...">
+            </div>
+
+            <select id="eventos-status-filter"
+              data-publication-filter="evento">
+              <option value="all">Todos los estados</option>
+              <option value="published">Publicados</option>
+              <option value="draft">Borradores</option>
+              <option value="featured">Destacados</option>
+            </select>
+          </div>
+
+          <div class="results-information">
+            <span id="eventos-results-count">Cargando eventos...</span>
+            <button class="text-button" type="button"
+              data-refresh-publications="evento">↻ Actualizar</button>
+          </div>
+
+          <div id="eventos-list" class="publication-admin-grid"
+            data-publication-list="evento">
+            <div class="empty-state">
+              <span>▦</span>
+              <p>Cargando eventos...</p>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- FORMULARIO COMPARTIDO DE PUBLICACIONES -->
+
+        <section class="panel-view" id="view-publicacion-form">
+
+          <div class="view-heading">
+            <div>
+              <span class="section-kicker">GESTIÓN DE PUBLICACIONES</span>
+              <h2 id="publication-form-title">Nueva publicación</h2>
+              <p id="publication-form-description">
+                Completa los datos para crear una publicación.
+              </p>
+            </div>
+
+            <button class="secondary-button" type="button"
+              id="publication-cancel-button">
+              ← Volver
+            </button>
+          </div>
+
+          <form id="publication-form" autocomplete="off">
+
+            <input type="hidden" id="publication-id">
+
+            <div class="form-layout">
+
+              <div class="form-main-column">
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">01</span>
+                    <div>
+                      <h3>Información principal</h3>
+                      <p>Identificación y contenido de la publicación.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group full-width">
+                      <label for="publication-type">Tipo de publicación *</label>
+                      <select id="publication-type" required>
+                        <option value="noticia">Noticia</option>
+                        <option value="informacion">Información</option>
+                        <option value="evento">Evento</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                      <label for="publication-title">Título *</label>
+                      <input type="text" id="publication-title"
+                        maxlength="200" required
+                        placeholder="Escribe el título...">
+                    </div>
+
+                    <div class="form-group full-width">
+                      <label for="publication-slug">Dirección de la página</label>
+                      <input type="text" id="publication-slug"
+                        placeholder="Se generará automáticamente si lo dejas vacío">
+                      <small>
+                        Identificador utilizado para la página individual de esta publicación.
+                      </small>
+                    </div>
+
+                    <div class="form-group full-width">
+                      <label for="publication-summary">Resumen</label>
+                      <textarea id="publication-summary" rows="3"
+                        maxlength="500"
+                        placeholder="Breve descripción para mostrar en las tarjetas..."></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                      <label for="publication-content">Contenido *</label>
+                      <textarea id="publication-content" rows="14"
+                        placeholder="Escribe aquí el contenido completo..."
+                        required></textarea>
+                      <small>
+                        Este contenido aparecerá en la página individual de la publicación.
+                      </small>
+                    </div>
+
+                  </div>
+
+                </article>
+
+                <article class="form-card">
+
+                  <div class="form-card-heading">
+                    <span class="form-step">02</span>
+                    <div>
+                      <h3>Fechas y ubicación</h3>
+                      <p>Información temporal y lugar del evento, cuando corresponda.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+
+                    <div class="form-group">
+                      <label for="publication-date">Fecha de publicación</label>
+                      <input type="datetime-local" id="publication-date">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="publication-location">Ubicación</label>
+                      <input type="text" id="publication-location"
+                        placeholder="Lugar del evento">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="publication-start">Inicio del evento</label>
+                      <input type="datetime-local" id="publication-start">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="publication-end">Finalización del evento</label>
+                      <input type="datetime-local" id="publication-end">
+                    </div>
+
+                  </div>
+
+                  <p class="upload-help">
+                    Los campos de evento pueden dejarse vacíos cuando no sean necesarios.
+                  </p>
+
+                </article>
+
+              </div>
+
+              <aside class="form-side-column">
+
+                <article class="form-card cover-card">
+
+                  <div class="form-card-heading">
+                    <div>
+                      <h3>Imagen de portada</h3>
+                      <p>Imagen que acompañará la publicación.</p>
+                    </div>
+                  </div>
+
+                  <div class="cover-preview publication-image-preview"
+                    id="publication-image-preview-container">
+
+                    <div class="cover-placeholder"
+                      id="publication-image-placeholder">
+                      <span>▧</span>
+                      <strong>Vista previa</strong>
+                      <small>La imagen aparecerá aquí</small>
+                    </div>
+
+                    <img id="publication-image-preview"
+                      alt="Vista previa de publicación" hidden>
+
+                  </div>
+
+                  <label class="upload-button" for="publication-image">
+                    <span>↑</span> Seleccionar imagen
+                  </label>
+
+                  <input type="file" id="publication-image"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    hidden>
+
+                  <p class="upload-help">
+                    JPG, PNG, WEBP o AVIF. Máximo 5 MB.
+                  </p>
+
+                  <button type="button"
+                    class="text-button danger-text"
+                    id="publication-remove-image">
+                    Eliminar imagen seleccionada
+                  </button>
+
+                </article>
+
+                <article class="form-card publication-card">
+
+                  <h3>Opciones de publicación</h3>
+
+                  <label class="switch-row">
+                    <span>
+                      <strong>Publicar</strong>
+                      <small>Será visible en el catálogo público.</small>
+                    </span>
+                    <input type="checkbox" id="publication-published">
+                    <span class="switch"></span>
+                  </label>
+
+                  <div class="form-divider"></div>
+
+                  <label class="switch-row">
+                    <span>
+                      <strong>Destacar</strong>
+                      <small>Podrá aparecer en espacios destacados.</small>
+                    </span>
+                    <input type="checkbox" id="publication-featured">
+                    <span class="switch"></span>
+                  </label>
+
+                </article>
+
+                <article class="form-card save-card">
+
+                  <div class="save-card-icon">✦</div>
+                  <h3>Guardar publicación</h3>
+                  <p>
+                    Puedes guardar como borrador o publicar cuando esté lista.
+                  </p>
+
+                  <button type="submit"
+                    class="primary-button full-button"
+                    id="publication-save-button">
+                    Guardar publicación
+                  </button>
+
+                  <button type="button"
+                    class="secondary-button full-button"
+                    id="publication-cancel-form-button">
+                    Cancelar
+                  </button>
+
+                  <div id="publication-message"
+                    class="form-message"></div>
+
+                </article>
+
+              </aside>
+
+            </div>
+
+          </form>
+
+        </section>
+
         <!-- AJUSTES -->
 
         <section class="panel-view" id="view-ajustes">
@@ -771,6 +1182,11 @@
             <div class="settings-row">
               <span>Almacenamiento de imágenes</span>
               <strong>anime-images</strong>
+            </div>
+
+            <div class="settings-row">
+              <span>Tabla de publicaciones</span>
+              <strong>publicaciones</strong>
             </div>
 
             <div class="form-divider"></div>
