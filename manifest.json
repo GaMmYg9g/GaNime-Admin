@@ -11,6 +11,7 @@
   "orientation": "any",
   "background_color": "#090711",
   "theme_color": "#090711",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icons/logo.png",
