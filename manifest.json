@@ -1,0 +1,22 @@
+
+{
+  "id": "./",
+  "name": "GaNime Admin",
+  "short_name": "GaNime Admin",
+  "description": "Panel de administración de GaNime.",
+  "lang": "es",
+  "start_url": "./login.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090711",
+  "theme_color": "#090711",
+  "icons": [
+    {
+      "src": "./icons/logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
