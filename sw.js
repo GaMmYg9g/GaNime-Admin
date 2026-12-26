@@ -7,7 +7,7 @@
    No almacena sesiones ni respuestas de Supabase.
    ============================================================ */
 
-const CACHE_NAME = "ganime-admin-static-v3";
+const CACHE_NAME = "ganime-admin-static-v4";
 
 const STATIC_FILES = [
   "./",
