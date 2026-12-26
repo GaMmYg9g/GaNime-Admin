@@ -5,7 +5,7 @@
   "short_name": "GaNime Admin",
   "description": "Panel de administración de GaNime.",
   "lang": "es",
-  "start_url": "./login.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
