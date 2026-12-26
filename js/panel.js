@@ -121,6 +121,29 @@ function splitCategories(value) {
     .filter(Boolean);
 }
 
+// Convierte extra_data en un objeto sin perder sus propiedades.
+function normalizeExtraData(value) {
+  if (!value) return {};
+
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+
+  if (
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    value === null
+  ) {
+    return {};
+  }
+
+  return { ...value };
+}
+
 function generateSlug(title) {
   return String(title ?? "")
     .normalize("NFD")
@@ -989,6 +1012,7 @@ function collectAnimeData() {
     throw new Error("El enlace principal de descarga no es válido.");
   }
 
+  // Conserva los datos JSON adicionales existentes.
   let extraData = {};
   const extraText = $("anime-extra").value.trim();
 
@@ -1003,6 +1027,15 @@ function collectAnimeData() {
       throw new Error("Los datos adicionales deben ser un objeto JSON.");
     }
   }
+
+  // Duración, audio y subtítulos se guardan dentro de extra_data.
+  // No requieren crear columnas nuevas en Supabase.
+  extraData = {
+    ...extraData,
+    duration_minutes: normalizeNumber($("anime-duration")?.value),
+    audio: normalizeText($("anime-audio")?.value),
+    subtitles: normalizeText($("anime-subtitles")?.value)
+  };
 
   return {
     titulo: title,
@@ -1164,7 +1197,22 @@ function editAnime(anime) {
   $("anime-active").checked = anime.activo !== false;
   $("anime-featured").checked = anime.destacado === true;
 
-  $("anime-extra").value = JSON.stringify(anime.extra_data || {}, null, 2);
+  // Recupera los datos adicionales, incluidos duración, audio y subtítulos.
+  const extraData = normalizeExtraData(anime.extra_data);
+
+  $("anime-extra").value = JSON.stringify(extraData, null, 2);
+
+  if ($("anime-duration")) {
+    $("anime-duration").value = extraData.duration_minutes ?? "";
+  }
+
+  if ($("anime-audio")) {
+    $("anime-audio").value = extraData.audio ?? "";
+  }
+
+  if ($("anime-subtitles")) {
+    $("anime-subtitles").value = extraData.subtitles ?? "";
+  }
 
   currentCoverUrl = anime.portada_url || "";
   selectedCoverFile = null;
