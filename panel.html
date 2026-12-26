@@ -31,7 +31,6 @@
       <div class="sidebar-section-label">MENÚ PRINCIPAL</div>
 
       <nav class="sidebar-nav">
-
         <button class="nav-item active" data-view="dashboard">
           <span class="nav-icon">⌂</span>
           <span>Dashboard</span>
@@ -51,13 +50,11 @@
           <span class="nav-icon">◇</span>
           <span>Sagas</span>
         </button>
-
       </nav>
 
       <div class="sidebar-section-label">PUBLICACIONES</div>
 
       <nav class="sidebar-nav">
-
         <button class="nav-item" data-view="noticias">
           <span class="nav-icon">▤</span>
           <span>Noticias</span>
@@ -72,11 +69,9 @@
           <span class="nav-icon">▦</span>
           <span>Eventos</span>
         </button>
-
       </nav>
 
       <div class="sidebar-bottom">
-
         <div class="sidebar-section-label">CUENTA</div>
 
         <button class="nav-item" data-view="ajustes">
@@ -88,7 +83,6 @@
           <span class="nav-icon">↪</span>
           <span>Cerrar sesión</span>
         </button>
-
       </div>
 
       <div class="sidebar-footer">
@@ -101,7 +95,6 @@
     <main class="panel-main">
 
       <header class="topbar">
-
         <div class="topbar-left">
           <button class="mobile-menu-button" id="mobile-menu-button"
             aria-label="Abrir menú">☰</button>
@@ -121,12 +114,9 @@
             </div>
           </div>
         </div>
-
       </header>
 
       <div class="panel-content">
-
-        <!-- DASHBOARD -->
 
         <section class="panel-view active" id="view-dashboard">
 
@@ -257,8 +247,6 @@
 
         </section>
 
-        <!-- LISTADO DE ANIMES -->
-
         <section class="panel-view" id="view-animes">
 
           <div class="view-heading">
@@ -312,8 +300,6 @@
           <div id="anime-pagination" class="pagination"></div>
 
         </section>
-
-        <!-- CREAR / EDITAR ANIME -->
 
         <section class="panel-view" id="view-crear">
 
@@ -503,6 +489,24 @@
                       <label for="anime-part-current">Parte actual</label>
                       <input type="number" id="anime-part-current"
                         min="0" placeholder="1">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-duration">Duración por capítulo (min)</label>
+                      <input type="number" id="anime-duration"
+                        min="0" step="1" placeholder="24">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-audio">Audio</label>
+                      <input type="text" id="anime-audio"
+                        placeholder="Japonés, Español latino...">
+                    </div>
+
+                    <div class="form-group">
+                      <label for="anime-subtitles">Subtítulos</label>
+                      <input type="text" id="anime-subtitles"
+                        placeholder="Español, Inglés...">
                     </div>
 
                   </div>
@@ -733,8 +737,6 @@
 
         </section>
 
-        <!-- SAGAS -->
-
         <section class="panel-view" id="view-sagas">
 
           <div class="view-heading">
@@ -761,8 +763,6 @@
           </div>
 
         </section>
-
-        <!-- NOTICIAS -->
 
         <section class="panel-view" id="view-noticias"
           data-publications-view="noticia">
@@ -813,8 +813,6 @@
 
         </section>
 
-        <!-- INFORMACIONES -->
-
         <section class="panel-view" id="view-informaciones"
           data-publications-view="informacion">
 
@@ -864,8 +862,6 @@
 
         </section>
 
-        <!-- EVENTOS -->
-
         <section class="panel-view" id="view-eventos"
           data-publications-view="evento">
 
@@ -914,8 +910,6 @@
           </div>
 
         </section>
-
-        <!-- FORMULARIO COMPARTIDO DE PUBLICACIONES -->
 
         <section class="panel-view" id="view-publicacion-form">
 
@@ -1147,8 +1141,6 @@
           </form>
 
         </section>
-
-        <!-- AJUSTES -->
 
         <section class="panel-view" id="view-ajustes">
 
