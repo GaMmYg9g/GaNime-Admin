@@ -3,7 +3,7 @@
 
 /* ============================================================
    GANIME ADMIN — SERVICE WORKER
-   Caché estática y actualización automática
+   Caché estática y actualización automática.
    No almacena sesiones ni respuestas de Supabase.
    ============================================================ */
 
@@ -12,11 +12,10 @@ const CACHE_NAME = "ganime-admin-static-v3";
 const STATIC_FILES = [
   "./",
   "./index.html",
-  "./login.html",
   "./manifest.json",
   "./css/styles.css",
   "./js/app.js",
-  "./js/panel.js",
+  "./js/install.js",
   "./icons/logo.png"
 ];
 
@@ -79,10 +78,10 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // No interceptar servicios externos ni Supabase.
+  // No interceptar servicios externos.
   if (url.origin !== self.location.origin) return;
 
-  // No almacenar autenticación ni APIs.
+  // No interceptar autenticación ni APIs.
   if (
     url.pathname.includes("/auth/") ||
     url.pathname.includes("/rest/") ||
@@ -92,7 +91,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navegación: priorizar siempre la versión online.
+  // Navegación: primero intenta conectarse a internet.
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
@@ -100,7 +99,7 @@ self.addEventListener("fetch", (event) => {
 
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
-          await cache.put(request, response.clone());
+          await cache.put("./index.html", response.clone());
         }
 
         return response;
@@ -109,7 +108,7 @@ self.addEventListener("fetch", (event) => {
 
         if (cachedPage) return cachedPage;
 
-        const fallback = await caches.match("./login.html");
+        const fallback = await caches.match("./index.html");
 
         if (fallback) return fallback;
 
@@ -144,7 +143,9 @@ self.addEventListener("fetch", (event) => {
 
       if (cached) return cached;
 
-      return new Response("", { status: 503 });
+      return new Response("", {
+        status: 503
+      });
     }
   })());
 });
